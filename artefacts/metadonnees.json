@@ -1,0 +1,361 @@
+{
+ "version": "2026-12-08-2bf4f6417972",
+ "empreinte_modele": "2bf4f6417972",
+ "variables": [
+  "type_client",
+  "region",
+  "univers",
+  "mode_paiement",
+  "canal_facture",
+  "nb_lignes",
+  "contact_valide",
+  "anciennete_mois",
+  "mois_emission",
+  "montant",
+  "ratio_montant_6m",
+  "nb_factures_passees",
+  "retard_moyen_6m",
+  "retard_max_6m",
+  "retard_derniere_facture",
+  "tendance_retard",
+  "part_a_temps_12m",
+  "nb_impayes_en_cours",
+  "montant_impaye_en_cours",
+  "derniere_facture_payee",
+  "retard_habituel_12m",
+  "jours_depuis_dernier_paiement",
+  "nb_impayes_60j_12m"
+ ],
+ "categorielles": [
+  "type_client",
+  "region",
+  "univers",
+  "mode_paiement",
+  "canal_facture"
+ ],
+ "numeriques": [
+  "nb_lignes",
+  "contact_valide",
+  "anciennete_mois",
+  "mois_emission",
+  "montant",
+  "ratio_montant_6m",
+  "nb_factures_passees",
+  "retard_moyen_6m",
+  "retard_max_6m",
+  "retard_derniere_facture",
+  "tendance_retard",
+  "part_a_temps_12m",
+  "nb_impayes_en_cours",
+  "montant_impaye_en_cours",
+  "derniere_facture_payee",
+  "retard_habituel_12m",
+  "jours_depuis_dernier_paiement",
+  "nb_impayes_60j_12m"
+ ],
+ "niveaux": [
+  {
+   "niveau": "Faible",
+   "min": 0.0,
+   "max": 0.1,
+   "action": "SMS automatique à l'échéance"
+  },
+  {
+   "niveau": "Modéré",
+   "min": 0.1,
+   "max": 0.25,
+   "action": "Rappel personnalisé 3 jours avant l'échéance, lien de paiement mobile money"
+  },
+  {
+   "niveau": "Élevé",
+   "min": 0.25,
+   "max": 0.5,
+   "action": "Appel d'un agent dès l'échéance, vérification du contact"
+  },
+  {
+   "niveau": "Très élevé",
+   "min": 0.5,
+   "max": 1.01,
+   "action": "Appel prioritaire, proposition d'échéancier avant que la dette ne s'accumule"
+  }
+ ],
+ "date_entrainement": "2026-12-08",
+ "donnees": "FICTIVES (simulateur src/generer_donnees.py, graine fixe)",
+ "categories": {
+  "type_client": [
+   "ENTREPRISE",
+   "PARTICULIER",
+   "PROFESSIONNEL"
+  ],
+  "region": [
+   "Dakar",
+   "Kaolack",
+   "Louga",
+   "Saint-Louis",
+   "Tambacounda",
+   "Thiès",
+   "Touba",
+   "Ziguinchor"
+  ],
+  "univers": [
+   "BOX_4G",
+   "FIBRE",
+   "FIXE",
+   "MOBILE"
+  ],
+  "mode_paiement": [
+   "CARTE",
+   "ESPECES",
+   "MOBILE_MONEY",
+   "PRELEVEMENT",
+   "VIREMENT"
+  ],
+  "canal_facture": [
+   "EMAIL",
+   "PAPIER",
+   "SMS"
+  ]
+ },
+ "periodes": {
+  "apprentissage": "2024-01 à 2025-11",
+  "validation": "2025-12 à 2026-02",
+  "test": "2026-03 à 2026-07"
+ },
+ "effectifs": {
+  "apprentissage": 72823,
+  "validation": 8718,
+  "test": 14050
+ },
+ "nb_arbres": 213,
+ "calibration": {
+  "methode": "identite",
+  "selection_sur_validation": [
+   {
+    "methode": "identite",
+    "brier": 0.11653,
+    "ece": 0.00645
+   },
+   {
+    "methode": "platt",
+    "brier": 0.11679,
+    "ece": 0.01164
+   },
+   {
+    "methode": "isotonique",
+    "brier": 0.117,
+    "ece": 0.01024
+   }
+  ]
+ },
+ "metriques_test": {
+  "brute": {
+   "auc": 0.7253,
+   "pr_auc": 0.3636,
+   "brier": 0.1216,
+   "ece": 0.01
+  },
+  "calibree": {
+   "auc": 0.7253,
+   "pr_auc": 0.3636,
+   "brier": 0.1216,
+   "ece": 0.01
+  }
+ },
+ "reference_derive": {
+  "score": {
+   "bornes": [
+    0.0488244000143541,
+    0.07730268935258551,
+    0.09545455606780165,
+    0.11395690883919446,
+    0.13437651662308223,
+    0.1603977407200648,
+    0.19947274611793697,
+    0.25851642086065946,
+    0.36035260564998894
+   ],
+   "repartition": [
+    0.10001,
+    0.099996,
+    0.099996,
+    0.099996,
+    0.099996,
+    0.10001,
+    0.099996,
+    0.099996,
+    0.099996,
+    0.10001,
+    0.0
+   ]
+  },
+  "retard_moyen_6m": {
+   "bornes": [
+    -4.0,
+    -0.3333,
+    2.5,
+    5.5,
+    9.0,
+    13.5,
+    19.33,
+    28.0,
+    40.2
+   ],
+   "repartition": [
+    0.0914,
+    0.094338,
+    0.089697,
+    0.096453,
+    0.094517,
+    0.0928,
+    0.09519,
+    0.091963,
+    0.09556,
+    0.093583,
+    0.064499
+   ]
+  },
+  "retard_derniere_facture": {
+   "bornes": [
+    -7.0,
+    -3.0,
+    0.0,
+    3.0,
+    6.0,
+    9.0,
+    13.0,
+    15.0,
+    16.0
+   ],
+   "repartition": [
+    0.090027,
+    0.086154,
+    0.088434,
+    0.101836,
+    0.100861,
+    0.091976,
+    0.092663,
+    0.055463,
+    0.09692,
+    0.131167,
+    0.064499
+   ]
+  },
+  "anciennete_mois": {
+   "bornes": [
+    7.0,
+    13.8,
+    20.9,
+    28.3,
+    36.4,
+    45.3,
+    55.0,
+    66.4,
+    81.8
+   ],
+   "repartition": [
+    0.099076,
+    0.099447,
+    0.101465,
+    0.098829,
+    0.100353,
+    0.100682,
+    0.09946,
+    0.099913,
+    0.100614,
+    0.100161,
+    0.0
+   ]
+  },
+  "montant": {
+   "bornes": [
+    8200.0,
+    10300.0,
+    12300.0,
+    14700.0,
+    17600.0,
+    21400.0,
+    26800.0,
+    34800.0,
+    52600.0
+   ],
+   "repartition": [
+    0.099488,
+    0.100161,
+    0.096494,
+    0.102275,
+    0.100435,
+    0.100394,
+    0.100106,
+    0.100092,
+    0.100504,
+    0.100051,
+    0.0
+   ]
+  },
+  "nb_impayes_en_cours": {
+   "bornes": [
+    0.0,
+    1.0,
+    2.0,
+    3.0
+   ],
+   "repartition": [
+    0.0,
+    0.467325,
+    0.262664,
+    0.13276,
+    0.137251,
+    0.0
+   ]
+  },
+  "part_a_temps_12m": {
+   "bornes": [
+    0.0,
+    0.1429,
+    0.25,
+    0.3333,
+    0.5,
+    0.625,
+    0.8333
+   ],
+   "repartition": [
+    0.0,
+    0.367302,
+    0.083394,
+    0.067534,
+    0.120937,
+    0.106917,
+    0.090878,
+    0.09854,
+    0.064499
+   ]
+  }
+ },
+ "backtest": {
+  "auc": {
+   "moyenne": 0.7308,
+   "ecart_type": 0.0074,
+   "min": 0.7236,
+   "max": 0.7448
+  },
+  "pr_auc": {
+   "moyenne": 0.3784,
+   "ecart_type": 0.0234,
+   "min": 0.3502,
+   "max": 0.4079
+  },
+  "brier": {
+   "moyenne": 0.1242,
+   "ecart_type": 0.0058,
+   "min": 0.1185,
+   "max": 0.1342
+  },
+  "ece": {
+   "moyenne": 0.0148,
+   "ecart_type": 0.0069,
+   "min": 0.007,
+   "max": 0.0265
+  },
+  "nb_plis": 5
+ }
+}
