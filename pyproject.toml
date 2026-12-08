@@ -1,0 +1,11 @@
+[project]
+name = "risque-impayes"
+version = "1.0.0"
+description = "Scoring du risque d'impayé de factures (LightGBM, données fictives) : pipeline reproductible et API FastAPI"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning:lightgbm"]

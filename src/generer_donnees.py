@@ -33,8 +33,7 @@ def sigmoide(x):
     return 1 / (1 + np.exp(-x))
 
 
-def generer_comptes(r: np.random.Generator) -> pd.DataFrame:
-    n = NB_COMPTES
+def generer_comptes(r: np.random.Generator, n: int = NB_COMPTES) -> pd.DataFrame:
     type_client = r.choice(["PARTICULIER", "PROFESSIONNEL", "ENTREPRISE"], n, p=[0.78, 0.14, 0.08])
     region = r.choice(list(REGIONS), n, p=list(REGIONS.values()))
     univers = np.where(type_client == "PARTICULIER",
@@ -129,10 +128,15 @@ def generer_factures(r: np.random.Generator, comptes: pd.DataFrame) -> pd.DataFr
     return f
 
 
+def generer(nb_comptes: int = NB_COMPTES, graine: int = GRAINE) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Retourne (comptes, factures) ; les colonnes cachées (préfixe cache_, proba_reelle) restent à retirer."""
+    r = np.random.default_rng(graine)
+    comptes = generer_comptes(r, nb_comptes)
+    return comptes, generer_factures(r, comptes)
+
+
 def main() -> None:
-    r = np.random.default_rng(GRAINE)
-    comptes = generer_comptes(r)
-    factures = generer_factures(r, comptes)
+    comptes, factures = generer()
     DOSSIER.mkdir(exist_ok=True)
     comptes.drop(columns=["cache_montant_base", "cache_logit_base"]).to_csv(DOSSIER / "comptes.csv", index=False)
     # La vraie probabilité n'est connue que parce que les données sont simulées : elle sert uniquement à mesurer
