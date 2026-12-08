@@ -34,7 +34,7 @@ probabilité qu'elle reste impayée 60 jours après son échéance, pour relance
 ## Résultats (jeu de test, 14 050 factures)
 | Modèle | AUC | PR-AUC | Lift top 10 % | Part des factures impayées dans les 20 % les plus risquées |
 |---|---|---|---|---|
-| Règle métier (pire retard + impayés en cours) | 0,650 | 0,280 | × 2,1 | 36 % |
+| Règle métier (pire retard + impayés en cours) | 0,650 | 0,280 | × 2,1 | 35 % |
 | Régression logistique | 0,728 | 0,363 | × 2,7 | 45 % |
 | **LightGBM (retenu)** | **0,725** | **0,364** | **× 2,8** | **45 %** |
 | *Oracle (vraie probabilité, plafond)* | *0,797* | *0,517* | *× 3,7* | *55 %* |
@@ -76,6 +76,12 @@ comparaison des agences à risque de portefeuille égal.
 - Boucle de rétroaction : une fois les relances ciblées, les clients relancés paient davantage ; à prendre en compte au réentraînement.
 - Éthique : aucune variable sensible (âge, sexe, quartier) ; le score oriente les relances, il ne déclenche aucune action automatique.
 
+## Du modèle au service (jalon J1)
+Le projet est passé d'une étude à un service ML reproductible : pipeline en une commande, validation temporelle
+glissante avec embargo sur l'étiquette (AUC 0,731 ± 0,007 sur 5 trimestres, données fictives), calibration choisie
+sur la validation, artefact versionné, API FastAPI de scoring et d'explication, tests et Dockerfile.
+Exigences et feuille de route : [docs/PRD.md](docs/PRD.md) ; conception technique : [docs/TRD.md](docs/TRD.md).
+
 ## Stack
-Python 3.13 · pandas · NumPy · scikit-learn · LightGBM · SHAP (natif LightGBM) · matplotlib · Jupyter ·
+Python 3.13 · pandas · NumPy · scikit-learn · LightGBM · SHAP (natif LightGBM) · FastAPI · Pydantic · pytest · Docker · matplotlib · Jupyter ·
 démo web en HTML/JavaScript natif (le modèle LightGBM est exporté en JSON et évalué dans le navigateur).
