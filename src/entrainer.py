@@ -54,6 +54,12 @@ LIBELLES = {
 def charger() -> pd.DataFrame:
     d = pd.read_csv(RACINE / "data" / "dataset_modelisation.csv", parse_dates=["date_emission", "date_echeance"],
                     dtype={CIBLE: "Int64"})
+    return typer(d)
+
+
+def typer(d: pd.DataFrame) -> pd.DataFrame:
+    """Variables catégorielles en type `category` (requis par LightGBM)."""
+    d = d.copy()
     for c in CATEGORIELLES:
         d[c] = d[c].astype("category")
     return d
@@ -106,7 +112,7 @@ def regler_lightgbm(app: pd.DataFrame, val: pd.DataFrame) -> tuple[lgb.Booster, 
 
 # ---------- Évaluation ----------
 def metriques(y: np.ndarray, score: np.ndarray, proba: bool = True) -> dict:
-    ordre = np.argsort(-score)
+    ordre = np.argsort(-score, kind="stable")  # tri stable : ex aequo départagés de façon reproductible
     y_trie = y[ordre]
     res = {"auc": roc_auc_score(y, score), "pr_auc": average_precision_score(y, score)}
     res["gini"] = 2 * res["auc"] - 1
@@ -182,12 +188,13 @@ def exporter_modele_web(modele: lgb.Booster, x_ref: pd.DataFrame) -> dict:
 
 
 def courbe_gains(y: np.ndarray, score: np.ndarray, pas: int = 20) -> list[float]:
-    y_trie = y[np.argsort(-score)]
+    y_trie = y[np.argsort(-score, kind="stable")]
     cumul = np.cumsum(y_trie) / y.sum()
     return [round(float(cumul[int(len(y) * k / pas) - 1]), 4) for k in range(1, pas + 1)]
 
 
-def main() -> None:
+def executer() -> dict:
+    """Entraîne, évalue et exporte ; retourne les objets utiles à la suite du pipeline (modèle, jeux, résultats)."""
     RESULTATS.mkdir(exist_ok=True)
     DEMO.mkdir(exist_ok=True)
     d = charger()
@@ -268,7 +275,14 @@ def main() -> None:
     web["controle"] = [{"valeurs": e["valeurs"], "proba": e["proba"]} for e in resultats["exemples"]]
     (DEMO / "modele_web.json").write_text(json.dumps(web, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (DEMO / "resultats.json").write_text(json.dumps(resultats, ensure_ascii=False), encoding="utf-8")
+    return {"jeux": j, "lightgbm": lgbm, "logistique": logistique, "resultats": resultats, "seuil": seuil,
+            "importance": shap, "comparaison": comparaison, "oracle": oracle, "grille": grille}
 
+
+def main() -> None:
+    r = executer()
+    comparaison, oracle, grille, lgbm = r["comparaison"], r["oracle"], r["grille"], r["lightgbm"]
+    seuil, resultats, shap = r["seuil"], r["resultats"], r["importance"]
     print(pd.DataFrame({**comparaison, "Oracle (vraie probabilité)": oracle}).T.to_string())
     print(pd.DataFrame(grille).to_string(index=False))
     print(f"\nLightGBM : {lgbm.best_iteration} arbres, seuil F1 {seuil:.3f}, "
