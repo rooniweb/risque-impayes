@@ -8,6 +8,29 @@ pour concentrer les relances de recouvrement là où elles évitent le plus d'im
 - Exigences produit, métriques, feuille de route : [docs/PRD.md](docs/PRD.md)
 - Conception technique (architecture, évaluation, API, dérive, équité) : [docs/TRD.md](docs/TRD.md)
 
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph PIPE["python -m src.pipeline — une commande"]
+        direction TB
+        SIM["generer_donnees.py<br/>simulateur à graine fixe<br/>comptes + factures fictifs"]
+        PREP["preparer_dataset.py<br/>variables connues à la date d'émission<br/>sans fuite d'information"]
+        TRAIN["entrainer.py<br/>règle métier · régression logistique · LightGBM"]
+        BT["validation_temporelle.py<br/>backtest glissant + embargo de 60 jours"]
+        CAL["calibration.py<br/>Platt · isotonique · identité · ECE"]
+        MON["monitoring.py<br/>dérive des variables (PSI)"]
+        SIM --> PREP --> TRAIN --> BT --> CAL
+        PREP --> MON
+    end
+
+    CAL --> ART[("Artefact versionné<br/>modèle · calibrateur · métadonnées")]
+    TRAIN --> LOG[("experiences.jsonl<br/>journal des exécutions")]
+    ART --> API["API FastAPI<br/>/score · /scores · /expliquer"]
+    ART --> DEMO["Démo web<br/>modèle évalué dans le navigateur"]
+    API --> USR["Équipe recouvrement<br/>probabilité calibrée · niveau de risque<br/>action recommandée · contributions SHAP"]
+```
+
 ## Résultats (données fictives, mesurés par `python -m src.pipeline`)
 
 Test : 14 050 factures des périodes 2026-03 à 2026-07, jamais vues à l'apprentissage.
