@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Statut du document | Version 1.0 — jalons J0 et J1 livrés, J2 à J4 prévus |
+| Statut du document | Version 1.1 — jalons J0 et J1 livrés ; intégration continue (J3) livrée ; reste de J2 à J4 prévu |
 | Données | **Entièrement fictives** (opérateur télécom imaginaire d'Afrique de l'Ouest, simulateur à graine fixe) |
 | Documents liés | [TRD.md](TRD.md) (conception technique) · [CONTEXTE_PROJET.md](../CONTEXTE_PROJET.md) (étude de cas) · [DICTIONNAIRE_DONNEES.md](../DICTIONNAIRE_DONNEES.md) |
 
@@ -76,10 +76,10 @@ Statut : **Livré** = présent dans le dépôt et couvert par l'exécution ou le
 | F11 | Should | Artefact versionné (empreinte du modèle) et métadonnées exposées par `/modele` | Livré |
 | F12 | Should | Journal des expériences (commit, empreinte des données, paramètres, métriques) | Livré |
 | F13 | Should | Indicateur de dérive (PSI) des scores et des variables clés | Livré (en lot) |
-| F14 | Should | Image Docker de l'API | Livré (Dockerfile) — construction non vérifiée dans l'environnement de développement |
+| F14 | Should | Image Docker de l'API | Livré — image construite et testée par la CI (démarrage, `/sante`, `/score`, refus 422, utilisateur non root) ; non publiée |
 | F15 | Could | Calcul des variables par l'API à partir de l'historique de factures du compte | Prévu (J2) |
 | F16 | Could | Réentraînement planifié avec règle de promotion (nouveau modèle ≥ modèle en place) | Prévu (J2) |
-| F17 | Could | Intégration continue (tests et construction de l'image à chaque commit) | Prévu (J3) |
+| F17 | Could | Intégration continue (tests et construction de l'image à chaque commit) | Livré (J3) — GitHub Actions sur chaque pull request et chaque push sur `main` : lint, tests, pipeline rejoué contre les résultats versionnés, image Docker |
 | F18 | Could | Suivi d'expériences MLflow et registre de modèles | Prévu (J3) |
 | F19 | Could | Analyse d'équité par région et type de client, publiée à chaque entraînement | Prévu (J2) |
 | F20 | Won't (J1) | Modèle d'uplift et test A/B des relances | Prévu (J4) |
@@ -157,7 +157,7 @@ Les seuils sont des choix métier, révisables sans réentraînement (ils figure
 | **J0 — Étude** | Simulateur, variables sans fuite, comparaison de modèles, SHAP, simulation de campagne, notebook, démo web | Livré |
 | **J1 — Service ML** | Pipeline en une commande, backtest avec embargo, calibration, artefact versionné, API FastAPI, 25 tests, Dockerfile, journal d'expériences, PSI en lot | **Livré** |
 | J2 — Exploitation | Endpoint qui calcule les variables depuis l'historique brut d'un compte ; réentraînement planifié avec règle de promotion ; rapport d'équité par région et type de client ; alertes de dérive | Prévu |
-| J3 — Industrialisation | Intégration continue (tests, lint, image Docker) ; MLflow local et registre de modèles ; traces et métriques de l'API | Prévu |
+| J3 — Industrialisation | Intégration continue (lint, tests, reproductibilité du pipeline, image Docker) : **livrée** ; MLflow local et registre de modèles ; traces et métriques de l'API : prévus | En cours |
 | J4 — Décision | Protocole de test A/B des relances ; modèle d'uplift ; modèle de survie pour la prévision de trésorerie | Prévu |
 
 ## 10. Hypothèses et risques

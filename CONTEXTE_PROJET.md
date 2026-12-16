@@ -80,8 +80,10 @@ comparaison des agences à risque de portefeuille égal.
 Le projet est passé d'une étude à un service ML reproductible : pipeline en une commande, validation temporelle
 glissante avec embargo sur l'étiquette (AUC 0,731 ± 0,007 sur 5 trimestres, données fictives), calibration choisie
 sur la validation, artefact versionné, API FastAPI de scoring et d'explication, tests et Dockerfile.
+Une intégration continue (GitHub Actions) lance le lint et les tests, rejoue le pipeline pour vérifier que les
+résultats publiés se retrouvent à l'identique, puis construit et teste l'image Docker de l'API.
 Exigences et feuille de route : [docs/PRD.md](docs/PRD.md) ; conception technique : [docs/TRD.md](docs/TRD.md).
 
 ## Stack
-Python 3.13 · pandas · NumPy · scikit-learn · LightGBM · SHAP (natif LightGBM) · FastAPI · Pydantic · pytest · Docker · matplotlib · Jupyter ·
+Python 3.13 · pandas · NumPy · scikit-learn · LightGBM · SHAP (natif LightGBM) · FastAPI · Pydantic · pytest · ruff · Docker · GitHub Actions · matplotlib · Jupyter ·
 démo web en HTML/JavaScript natif (le modèle LightGBM est exporté en JSON et évalué dans le navigateur).

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Statut | Version 1.0 — décrit le jalon J1 **livré** ; les éléments **prévus** sont signalés comme tels |
+| Statut | Version 1.1 — décrit le jalon J1 et l'intégration continue (J3) **livrés** ; les éléments **prévus** sont signalés comme tels |
 | Données | **Entièrement fictives**, produites par `src/generer_donnees.py` (graine 42) |
 | Documents liés | [PRD.md](PRD.md) · [CONTEXTE_PROJET.md](../CONTEXTE_PROJET.md) · [DICTIONNAIRE_DONNEES.md](../DICTIONNAIRE_DONNEES.md) |
 
@@ -51,6 +51,7 @@ flowchart LR
 | `src/api/` | Schémas Pydantic et application FastAPI |
 | `src/figures.py`, `src/construire_notebook.py` | Figures et notebook de l'étude (J0) |
 | `tests/` | 25 tests pytest (données, variables, évaluation, API) |
+| `.github/workflows/ci.yml` | Intégration continue : lint, tests, pipeline rejoué, image Docker (voir §13) |
 
 ## 2. Données fictives
 
@@ -219,11 +220,10 @@ avec le même code que l'apprentissage, pour supprimer le risque d'écart entre 
 - `Dockerfile` : `python:3.13-slim`, `libgomp1` (requis par LightGBM), dépendances minimales
   (`requirements-service.txt`), code et artefact copiés, utilisateur non root, `HEALTHCHECK` sur `/sante`.
 - `docker build -t risque-impayes-api . && docker run -p 8000:8000 risque-impayes-api`
-- **Statut** : Dockerfile livré ; la construction de l'image n'a pas pu être vérifiée dans l'environnement de
-  développement (registre d'images inaccessible). L'API elle-même a été lancée et interrogée avec uvicorn.
+- **Statut** : Dockerfile livré ; l'image est construite et testée par la CI à chaque pull request et à chaque push
+  sur `main` (job `image-docker`, voir §13). Elle n'est publiée dans aucun registre ni déployée.
 - Versions figées dans `requirements*.txt` ; LightGBM reste en 4.6.0 (la 4.7.0 plante sous Windows).
-- **Prévu (J3)** : intégration continue (pytest + construction de l'image), publication de l'image, configuration
-  par variables d'environnement documentée.
+- **Prévu (J3)** : publication de l'image, configuration par variables d'environnement documentée.
 
 ## 10. Suivi des expériences
 
@@ -280,10 +280,23 @@ dépendre de `data/` ni de `artefacts/`.
 | `tests/test_evaluation.py` | Calibration (Platt, isotonique, sélection, JSON), PSI, embargo du backtest, journal, empreinte |
 | `tests/test_api.py` | `/sante`, `/modele`, score unitaire et en lot, compte sans historique, 5 cas d'entrées invalides, limites de lot, égalité API / modèle, additivité SHAP, chargement de l'artefact versionné |
 
+Lint : `ruff check .` (règles et exclusions dans `pyproject.toml` ; ruff figé dans `requirements.txt`).
+
+### Intégration continue
+
+`.github/workflows/ci.yml` (GitHub Actions, aucun secret) s'exécute sur chaque pull request, sur chaque push sur
+`main` et à la demande. Trois jobs en parallèle, Python 3.13 :
+
+| Job | Ce qu'il vérifie |
+|---|---|
+| `lint-et-tests` | `ruff check .` puis `python -m pytest` (25 tests) |
+| `reproductibilite` | `python -m src.pipeline` sur les données fictives du dépôt, puis `git diff --exit-code` sur le modèle, le calibrateur, `resultats/resultats.json` et les fichiers de la démo ; `metadonnees.json` est comparé hors date d'entraînement et version. Les métriques de test, l'oracle, la campagne simulée, l'importance SHAP, le choix de la calibration et le résumé du backtest cités dans ces documents sont ainsi recalculés et comparés à chaque exécution (le détail par pli, les PSI du portefeuille courant et les latences ne sont pas comparés) |
+| `image-docker` | `docker build`, démarrage du conteneur, attente de `/sante`, `POST /score` (probabilité entre 0 et 1, niveau renseigné), refus d'une entrée invalide (422), exécution sous l'utilisateur 10001 (non root) |
+
 ## 14. Limites
 
 - Données simulées : mécanismes choisis par construction ; aucune validation externe.
 - Les variables sont fournies déjà calculées à l'API (risque d'écart de calcul côté appelant) : corrigé au jalon J2.
 - Hyperparamètres non re-sélectionnés dans chaque pli du backtest (§6.2).
 - Le montant évité dépend d'une hypothèse d'efficacité des relances (35 %) non mesurée.
-- Image Docker non construite dans l'environnement de développement.
+- Image Docker construite et testée en CI, mais ni publiée ni déployée ; latence non mesurée derrière un vrai réseau.
