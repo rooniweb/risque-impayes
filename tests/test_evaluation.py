@@ -76,7 +76,7 @@ def test_journal_experiences(tmp_path):
     suivi_experiences.journaliser(chemin, {"auc": 0.7})
     suivi_experiences.journaliser(chemin, {"auc": 0.71})
     lignes = suivi_experiences.lire(chemin)
-    assert [l["auc"] for l in lignes] == [0.7, 0.71] and "horodatage" in lignes[0]
+    assert [e["auc"] for e in lignes] == [0.7, 0.71] and "horodatage" in lignes[0]
 
 
 def test_empreinte_independante_des_fins_de_ligne(tmp_path):

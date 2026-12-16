@@ -61,7 +61,7 @@ class ModeleScoring:
     metadonnees: dict
 
     @classmethod
-    def charger(cls, dossier: Path = DOSSIER_DEFAUT) -> "ModeleScoring":
+    def charger(cls, dossier: Path = DOSSIER_DEFAUT) -> ModeleScoring:
         dossier = Path(dossier)
         modele = lgb.Booster(model_file=str(dossier / "modele_lightgbm.txt"))
         cal = Calibrateur.depuis_dict(json.loads((dossier / "calibrateur.json").read_text(encoding="utf-8")))

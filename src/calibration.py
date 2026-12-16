@@ -33,7 +33,7 @@ class Calibrateur:
         self.parametres = parametres or {}
 
     @classmethod
-    def ajuster(cls, proba: np.ndarray, y: np.ndarray, methode: str) -> "Calibrateur":
+    def ajuster(cls, proba: np.ndarray, y: np.ndarray, methode: str) -> Calibrateur:
         proba, y = np.asarray(proba, dtype=float), np.asarray(y, dtype=int)
         if methode == "identite":
             return cls("identite")
@@ -59,7 +59,7 @@ class Calibrateur:
         return {"methode": self.methode, "parametres": self.parametres}
 
     @classmethod
-    def depuis_dict(cls, d: dict) -> "Calibrateur":
+    def depuis_dict(cls, d: dict) -> Calibrateur:
         return cls(d["methode"], d.get("parametres"))
 
 
