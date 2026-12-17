@@ -47,10 +47,10 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Pipeline complet (données fictives du dépôt)
         run: python -m src.pipeline
-      - name: Modèle, calibration et résultats identiques aux fichiers versionnés
+      - name: Modèle, calibration, résultats et audit d'équité identiques aux fichiers versionnés
         run: |
           git diff --exit-code --stat -- artefacts/modele_lightgbm.txt artefacts/calibrateur.json \
-            resultats/resultats.json demo/resultats.json demo/modele_web.json
+            resultats/resultats.json resultats/equite.json demo/resultats.json demo/modele_web.json
           # metadonnees.json : seules la date d'entraînement et la version (date-empreinte) peuvent changer
           filtre='del(.version, .date_entrainement)'
           diff <(git show HEAD:artefacts/metadonnees.json | jq -S "$filtre") <(jq -S "$filtre" artefacts/metadonnees.json)
