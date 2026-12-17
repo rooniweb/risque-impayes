@@ -2,38 +2,26 @@
 
 | | |
 |---|---|
-| Statut | Version 1.1 — décrit le jalon J1 et l'intégration continue (J3) **livrés** ; les éléments **prévus** sont signalés comme tels |
+| Statut | Version 1.2 — décrit le jalon J1, l'intégration continue (J3) et l'audit d'équité (J2) **livrés** ; les éléments **prévus** sont signalés comme tels |
 | Données | **Entièrement fictives**, produites par `src/generer_donnees.py` (graine 42) |
 | Documents liés | [PRD.md](PRD.md) · [CONTEXTE_PROJET.md](../CONTEXTE_PROJET.md) · [DICTIONNAIRE_DONNEES.md](../DICTIONNAIRE_DONNEES.md) |
 
 Les chiffres cités ici sont ceux de l'exécution de `python -m src.pipeline` enregistrée dans
-`resultats/rapport_pipeline.json` et `resultats/experiences.jsonl`. Ils ne valent que pour les données fictives.
+`resultats/rapport_pipeline.json` et `resultats/experiences.jsonl` ; ceux de l'audit d'équité (§12) proviennent de
+`resultats/equite.json`. Ils ne valent que pour les données fictives.
 
 ---
 
 ## 1. Architecture
 
-```mermaid
-flowchart LR
-    subgraph Hors_ligne["Pipeline hors ligne : python -m src.pipeline"]
-        G["generer_donnees<br/>simulateur, graine fixe"] --> D[("data/<br/>comptes, factures,<br/>vérité cachée")]
-        D --> F["preparer_dataset<br/>variables à la date d'émission"]
-        F --> T[("dataset_modelisation.csv")]
-        T --> E["entrainer<br/>règle, logistique, LightGBM<br/>grille sur validation"]
-        T --> B["validation_temporelle<br/>backtest 5 plis, embargo 60 j"]
-        E --> C["calibration<br/>identité / Platt / isotonique"]
-        C --> A[("artefacts/<br/>modèle, calibrateur,<br/>métadonnées, référence PSI")]
-        E --> R[("resultats/<br/>resultats.json, figures")]
-        B --> J[("experiences.jsonl<br/>rapport_pipeline.json")]
-        A --> M["monitoring<br/>PSI portefeuille courant"] --> J
-        R --> W["demo/<br/>page web autonome"]
-    end
-    subgraph En_ligne["Service : uvicorn src.api.app:app (Docker)"]
-        A -. "chargé au démarrage" .-> S["FastAPI<br/>validation Pydantic"]
-        S --> P["ModeleScoring<br/>score, calibration,<br/>niveau, SHAP"]
-    end
-    U["Outil de recouvrement<br/>ou traitement en lot"] -- "POST /score, /scores, /expliquer" --> S
-```
+![Architecture du service de scoring](schema-architecture.svg)
+
+<sub>Source modifiable : <code>docs/schema-architecture.excalidraw</code>, à ouvrir sur <a href="https://excalidraw.com">excalidraw.com</a>.</sub>
+
+Hors ligne, `python -m src.pipeline` enchaîne simulateur → variables à la date d'émission → comparaison des modèles
+→ backtest → calibration et artefact → audit d'équité, et écrit `data/`, `artefacts/`, `resultats/` et la démo.
+En ligne, l'API FastAPI charge l'artefact au démarrage, valide chaque requête (Pydantic) et renvoie la probabilité
+calibrée, le niveau de risque, l'action recommandée et, sur demande, les contributions SHAP.
 
 ### Organisation du code
 
@@ -46,11 +34,12 @@ flowchart LR
 | `src/calibration.py` | Calibrateurs (JSON), sélection, ECE |
 | `src/artefact.py` | Sauvegarde / chargement de l'artefact, `ModeleScoring` (score, niveau, explication) |
 | `src/monitoring.py` | PSI, référence de dérive, rapport |
+| `src/equite.py` | Audit d'équité du ciblage par région et type de client, comparaison avec un modèle sans région (§12) |
 | `src/suivi_experiences.py` | Journal JSONL : commit, empreinte des données, paramètres, métriques |
 | `src/pipeline.py` | Orchestration en ligne de commande |
 | `src/api/` | Schémas Pydantic et application FastAPI |
 | `src/figures.py`, `src/construire_notebook.py` | Figures et notebook de l'étude (J0) |
-| `tests/` | 25 tests pytest (données, variables, évaluation, API) |
+| `tests/` | 28 tests pytest (données, variables, évaluation, équité, API) |
 | `.github/workflows/ci.yml` | Intégration continue : lint, tests, pipeline rejoué, image Docker (voir §13) |
 
 ## 2. Données fictives
@@ -229,7 +218,7 @@ avec le même code que l'apprentissage, pour supprimer le risque d'écart entre 
 
 Chaque exécution du pipeline ajoute une ligne à `resultats/experiences.jsonl` : horodatage, commit git (suffixe
 `+modifs` si `src/` n'est pas propre), empreinte des données, étapes, paramètres LightGBM, métriques de comparaison,
-oracle, backtest complet, calibration, version de l'artefact, PSI, durée. `resultats/rapport_pipeline.json` contient
+oracle, backtest complet, calibration, version de l'artefact, PSI, écarts de l'audit d'équité, durée. `resultats/rapport_pipeline.json` contient
 la dernière entrée en clair. Choix volontairement léger (aucun serveur) ; MLflow local est prévu au jalon J3.
 
 ## 11. Suivi de la dérive
@@ -261,7 +250,7 @@ l'émission), et traiter le PSI des variables comme un signal de diagnostic. Ale
 - **Aucune variable sensible** (âge, sexe, nationalité, quartier). La **région** et le **type de client** sont
   utilisés : ils peuvent agir comme des proxys socio-économiques. Garde-fous : le score n'oriente que l'ordre et la
   forme des relances, jamais une sanction ; audit des taux de ciblage et des erreurs par région et type de client, et
-  comparaison avec un modèle sans région, prévus au jalon J2.
+  comparaison avec un modèle sans région, à chaque exécution du pipeline (ci-dessous).
 - **Boucle de rétroaction** : une relance efficace rend les clients ciblés moins risqués en apparence. Prévoir un groupe
   témoin et enregistrer les relances effectuées.
 - **Données personnelles** : le dépôt ne contient que des données fictives ; l'API ne reçoit aucun identifiant
@@ -269,15 +258,73 @@ l'émission), et traiter le PSI des variables comme un signal de diagnostic. Ale
 - **Sécurité** : pas d'authentification au jalon J1 (service destiné à un réseau interne) ; entrées strictement
   validées ; lot plafonné à 1 000 factures ; artefact sans pickle ; conteneur non root.
 
+### Audit d'équité du ciblage
+
+`src/equite.py` (étape `equite` du pipeline) écrit `resultats/equite.json` ; la CI le rejoue et le compare au fichier
+versionné. Ciblage : celui de la campagne simulée, les 20 % de factures les plus risquées **de chaque mois**, selon les
+probabilités calibrées du modèle servi. Mesures sur le test (données fictives, périodes 2026-03 à 2026-07) :
+
+| Groupe | Factures | Taux d'impayé observé | Probabilité moyenne prédite | Taux de ciblage | Rappel | Précision | Taux de faux positifs | AUC dans le groupe |
+|---|---|---|---|---|---|---|---|---|
+| **Ensemble du test** | 14 050 | 16,3 % | 16,6 % | 20,0 % | 45,3 % | 36,8 % | 15,1 % | 0,725 |
+| Type : ENTREPRISE | 1 451 | 8,1 % | 8,1 % | 2,7 % | 11,9 % | 35,9 % | 1,9 % | 0,719 |
+| Type : PARTICULIER | 10 554 | 17,8 % | 18,2 % | 24,0 % | 49,7 % | 36,9 % | 18,4 % | 0,717 |
+| Type : PROFESSIONNEL | 2 045 | 14,1 % | 13,9 % | 11,6 % | 30,2 % | 36,7 % | 8,5 % | 0,713 |
+| Région : Dakar | 6 495 | 14,0 % | 14,9 % | 16,1 % | 41,4 % | 36,0 % | 12,0 % | 0,727 |
+| Région : Kaolack | 1 158 | 16,7 % | 17,9 % | 21,9 % | 48,2 % | 36,8 % | 16,6 % | 0,704 |
+| Région : Louga | 579 | 15,2 % | 16,7 % | 20,2 % | 47,7 % | 35,9 % | 15,3 % | 0,722 |
+| Région : Saint-Louis | 1 097 | 17,7 % | 18,6 % | 26,2 % | 51,5 % | 34,8 % | 20,7 % | 0,719 |
+| Région : Tambacounda | 584 | 19,2 % | 20,4 % | 28,2 % | 51,8 % | 35,1 % | 22,7 % | 0,691 |
+| Région : Thiès | 1 748 | 16,8 % | 15,8 % | 18,0 % | 39,6 % | 36,9 % | 13,6 % | 0,729 |
+| Région : Touba | 1 421 | 21,6 % | 18,8 % | 27,6 % | 50,8 % | 39,8 % | 21,2 % | 0,710 |
+| Région : Ziguinchor | 968 | 19,4 % | 19,0 % | 24,3 % | 49,5 % | 39,6 % | 18,2 % | 0,736 |
+
+Rappel : part des impayés du groupe qui sont relancés. Précision : part des relances qui visent un impayé. Taux de
+faux positifs : part des factures soldées dans les 60 jours suivant l'échéance qui ont quand même été relancées.
+Le rappel d'ensemble (45,3 %) diffère légèrement du « rappel à 20 % » du §6.3 (45,2 %), calculé sur les 20 % les plus
+risqués de tout le test et non mois par mois.
+
+**Modèle sans la région** (même LightGBM, mêmes hyperparamètres, arrêt anticipé propre : 209 arbres) :
+
+| | Avec la région (modèle servi) | Sans la région |
+|---|---|---|
+| AUC test | 0,725 | 0,724 |
+| PR-AUC test | 0,364 | 0,363 |
+| Rappel à 20 % | 45,2 % | 45,1 % |
+| Écart de taux de ciblage entre régions (max − min) | 12,2 points | 7,1 points |
+| Écart de rappel entre régions | 12,2 points | 8,4 points |
+| Écart de taux de faux positifs entre régions | 10,7 points | 5,5 points |
+| Écart de précision entre régions | 5,0 points | 8,3 points |
+| Touba : probabilité moyenne prédite (21,6 % observé) | 18,8 % | 17,6 % |
+
+Lecture :
+- **Type de client** : la précision est presque égale (35,9 % à 36,9 %) et les probabilités moyennes suivent les
+  taux observés à moins d'un demi-point : le modèle ne surestime ni ne sous-estime un type de client en moyenne.
+  Le ciblage, lui, suit le taux d'impayé : avec une capacité fixe et un classement unique, les impayés d'entreprise
+  ne sont repérés qu'à 11,9 %. Si l'enjeu d'une facture d'entreprise justifie un traitement à part, une file de
+  relance dédiée y répondrait mieux qu'un changement de modèle (décision métier ; les montants par type ne sont pas
+  analysés ici).
+- **Région** : les écarts de ciblage et de faux positifs suivent, dans l'ensemble, les écarts de taux d'impayé
+  observé, que le simulateur crée par construction. La calibration par région est imparfaite : Touba est
+  sous-estimée (18,8 % prédit pour 21,6 % observé) ; les autres régions restent à moins d'un point et demi du taux
+  observé.
+- **Retirer la région** ne coûte presque rien en performance globale et resserre les écarts de ciblage, de rappel et
+  de faux positifs, mais élargit l'écart de précision et sous-estime davantage Touba. Quand les taux d'impayé
+  diffèrent entre groupes, on ne peut pas égaliser à la fois précision, rappel et faux positifs : le choix du critère
+  (et donc de garder ou non la région) revient au métier et à la conformité. Le rapport documente l'arbitrage ; le
+  modèle servi garde la région.
+- Sur des données réelles, l'audit serait à rejouer tel quel ; ces chiffres fictifs ne disent rien de clients réels.
+
 ## 13. Tests
 
-`pytest` (25 tests, ≈ 2 s) : ils reconstruisent un petit jeu fictif (300 comptes) et un artefact temporaire, sans
+`pytest` (28 tests, ≈ 3 s en local) : ils reconstruisent un petit jeu fictif (300 comptes) et un artefact temporaire, sans
 dépendre de `data/` ni de `artefacts/`.
 
 | Fichier | Couverture |
 |---|---|
 | `tests/test_donnees_et_variables.py` | Reproductibilité du simulateur, censure de la cible, une ligne par facture, cas anti-fuite construit, propriété « pas de fuite du futur » |
 | `tests/test_evaluation.py` | Calibration (Platt, isotonique, sélection, JSON), PSI, embargo du backtest, journal, empreinte |
+| `tests/test_equite.py` | Ciblage mois par mois, mesures sur un cas construit (rappel, précision, faux positifs, AUC, groupe sans impayé), audit sur le petit jeu fictif (partition en groupes, modèle sans région) |
 | `tests/test_api.py` | `/sante`, `/modele`, score unitaire et en lot, compte sans historique, 5 cas d'entrées invalides, limites de lot, égalité API / modèle, additivité SHAP, chargement de l'artefact versionné |
 
 Lint : `ruff check .` (règles et exclusions dans `pyproject.toml` ; ruff figé dans `requirements.txt`).
@@ -289,8 +336,8 @@ Lint : `ruff check .` (règles et exclusions dans `pyproject.toml` ; ruff figé 
 
 | Job | Ce qu'il vérifie |
 |---|---|
-| `lint-et-tests` | `ruff check .` puis `python -m pytest` (25 tests) |
-| `reproductibilite` | `python -m src.pipeline` sur les données fictives du dépôt, puis `git diff --exit-code` sur le modèle, le calibrateur, `resultats/resultats.json` et les fichiers de la démo ; `metadonnees.json` est comparé hors date d'entraînement et version. Les métriques de test, l'oracle, la campagne simulée, l'importance SHAP, le choix de la calibration et le résumé du backtest cités dans ces documents sont ainsi recalculés et comparés à chaque exécution (le détail par pli, les PSI du portefeuille courant et les latences ne sont pas comparés) |
+| `lint-et-tests` | `ruff check .` puis `python -m pytest` (28 tests) |
+| `reproductibilite` | `python -m src.pipeline` sur les données fictives du dépôt, puis `git diff --exit-code` sur le modèle, le calibrateur, `resultats/resultats.json`, `resultats/equite.json` et les fichiers de la démo ; `metadonnees.json` est comparé hors date d'entraînement et version. Les métriques de test, l'oracle, la campagne simulée, l'importance SHAP, le choix de la calibration, le résumé du backtest et l'audit d'équité cités dans ces documents sont ainsi recalculés et comparés à chaque exécution (le détail par pli, les PSI du portefeuille courant et les latences ne sont pas comparés) |
 | `image-docker` | `docker build`, démarrage du conteneur, attente de `/sante`, `POST /score` (probabilité entre 0 et 1, niveau renseigné), refus d'une entrée invalide (422), exécution sous l'utilisateur 10001 (non root) |
 
 ## 14. Limites
@@ -298,5 +345,7 @@ Lint : `ruff check .` (règles et exclusions dans `pyproject.toml` ; ruff figé 
 - Données simulées : mécanismes choisis par construction ; aucune validation externe.
 - Les variables sont fournies déjà calculées à l'API (risque d'écart de calcul côté appelant) : corrigé au jalon J2.
 - Hyperparamètres non re-sélectionnés dans chaque pli du backtest (§6.2).
+- Audit d'équité sur données simulées, où la région agit par construction ; aucune alerte automatique sur les écarts
+  entre groupes (seuils à fixer avec le métier).
 - Le montant évité dépend d'une hypothèse d'efficacité des relances (35 %) non mesurée.
 - Image Docker construite et testée en CI, mais ni publiée ni déployée ; latence non mesurée derrière un vrai réseau.

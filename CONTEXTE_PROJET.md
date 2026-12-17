@@ -75,13 +75,20 @@ comparaison des agences à risque de portefeuille égal.
 - Un modèle de **survie** prédirait la date probable de paiement (trésorerie).
 - Boucle de rétroaction : une fois les relances ciblées, les clients relancés paient davantage ; à prendre en compte au réentraînement.
 - Éthique : aucune variable sensible (âge, sexe, quartier) ; le score oriente les relances, il ne déclenche aucune action automatique.
+- Équité (audit livré, données fictives) : les relances visent un vrai impayé aussi souvent pour chaque type de client
+  (précision de 35,9 % à 36,9 %), mais le ciblage suit le taux d'impayé : 2,7 % des factures d'entreprise relancées
+  contre 24,0 % pour les particuliers. Sans la variable région, l'AUC reste à 0,724 et l'écart de ciblage entre
+  régions passe de 12,2 à 7,1 points, mais l'écart de précision s'élargit (5,0 → 8,3 points) : le choix du critère
+  d'équité est une décision métier, documentée dans [docs/TRD.md §12](docs/TRD.md#12-équité-éthique-et-risques).
 
 ## Du modèle au service (jalon J1)
 Le projet est passé d'une étude à un service ML reproductible : pipeline en une commande, validation temporelle
 glissante avec embargo sur l'étiquette (AUC 0,731 ± 0,007 sur 5 trimestres, données fictives), calibration choisie
 sur la validation, artefact versionné, API FastAPI de scoring et d'explication, tests et Dockerfile.
 Une intégration continue (GitHub Actions) lance le lint et les tests, rejoue le pipeline pour vérifier que les
-résultats publiés se retrouvent à l'identique, puis construit et teste l'image Docker de l'API.
+résultats publiés se retrouvent à l'identique, puis construit et teste l'image Docker de l'API. Chaque exécution du
+pipeline produit aussi un audit d'équité du ciblage par région et par type de client, avec la comparaison d'un modèle
+entraîné sans la région (jalon J2, en partie).
 Exigences et feuille de route : [docs/PRD.md](docs/PRD.md) ; conception technique : [docs/TRD.md](docs/TRD.md).
 
 ## Stack
