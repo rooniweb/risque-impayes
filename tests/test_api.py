@@ -7,7 +7,6 @@ from src.artefact import ModeleScoring
 from src.preparer_dataset import VARIABLES
 
 
-
 @pytest.fixture()
 def client(dossier_artefact, monkeypatch):
     monkeypatch.setenv("RISQUE_IMPAYES_ARTEFACTS", str(dossier_artefact))

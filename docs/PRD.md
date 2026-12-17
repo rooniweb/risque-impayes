@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Statut du document | Version 1.0 — jalons J0 et J1 livrés, J2 à J4 prévus |
+| Statut du document | Version 1.2 — jalons J0 et J1 livrés ; intégration continue (J3) et audit d'équité (J2) livrés ; reste de J2 à J4 prévu |
 | Données | **Entièrement fictives** (opérateur télécom imaginaire d'Afrique de l'Ouest, simulateur à graine fixe) |
 | Documents liés | [TRD.md](TRD.md) (conception technique) · [CONTEXTE_PROJET.md](../CONTEXTE_PROJET.md) (étude de cas) · [DICTIONNAIRE_DONNEES.md](../DICTIONNAIRE_DONNEES.md) |
 
@@ -76,12 +76,12 @@ Statut : **Livré** = présent dans le dépôt et couvert par l'exécution ou le
 | F11 | Should | Artefact versionné (empreinte du modèle) et métadonnées exposées par `/modele` | Livré |
 | F12 | Should | Journal des expériences (commit, empreinte des données, paramètres, métriques) | Livré |
 | F13 | Should | Indicateur de dérive (PSI) des scores et des variables clés | Livré (en lot) |
-| F14 | Should | Image Docker de l'API | Livré (Dockerfile) — construction non vérifiée dans l'environnement de développement |
+| F14 | Should | Image Docker de l'API | Livré — image construite et testée par la CI (démarrage, `/sante`, `/score`, refus 422, utilisateur non root) ; non publiée |
 | F15 | Could | Calcul des variables par l'API à partir de l'historique de factures du compte | Prévu (J2) |
 | F16 | Could | Réentraînement planifié avec règle de promotion (nouveau modèle ≥ modèle en place) | Prévu (J2) |
-| F17 | Could | Intégration continue (tests et construction de l'image à chaque commit) | Prévu (J3) |
+| F17 | Could | Intégration continue (tests et construction de l'image à chaque commit) | Livré (J3) — GitHub Actions sur chaque pull request et chaque push sur `main` : lint, tests, pipeline rejoué contre les résultats versionnés, image Docker |
 | F18 | Could | Suivi d'expériences MLflow et registre de modèles | Prévu (J3) |
-| F19 | Could | Analyse d'équité par région et type de client, publiée à chaque entraînement | Prévu (J2) |
+| F19 | Could | Analyse d'équité par région et type de client, publiée à chaque entraînement | Livré (J2) — étape `equite` du pipeline : taux de ciblage, rappel, précision, faux positifs, calibration et AUC par groupe, comparaison avec un modèle sans région ; `resultats/equite.json`, rejoué et comparé par la CI |
 | F20 | Won't (J1) | Modèle d'uplift et test A/B des relances | Prévu (J4) |
 | F21 | Won't (J1) | Modèle de survie (date probable de paiement) | Prévu (J4) |
 
@@ -99,7 +99,7 @@ Statut : **Livré** = présent dans le dépôt et couvert par l'exécution ou le
 | CA8 | L'API renvoie la même probabilité que le modèle chargé directement (à 10⁻⁴ près) | `test_api_identique_au_modele` |
 | CA9 | Valeur de base + somme des contributions = logit de la probabilité (additivité SHAP) | `test_explication_additive` |
 | CA10 | Entrées invalides refusées avec un code 422 ; lot limité à 1 000 factures | `test_entrees_invalides_rejetees`, `test_lot_et_limites` |
-| CA11 | Toute la suite de tests passe | `pytest` : 25 tests réussis |
+| CA11 | Toute la suite de tests passe | `pytest` : 28 tests réussis (25 au jalon J1, 3 ajoutés avec l'audit d'équité) |
 
 ## 7. Métriques
 
@@ -115,6 +115,8 @@ Statut : **Livré** = présent dans le dépôt et couvert par l'exécution ou le
 | ECE | Σ (effectif de la tranche / total) × \|p moyen − taux observé\|, 10 tranches de largeur égale | Calibration : « 30 % » doit vouloir dire 30 % |
 | PSI | Σ (p_cour − p_ref) × ln(p_cour / p_ref) sur des tranches de la référence | Dérive : < 0,10 stable, 0,10–0,25 modérée, > 0,25 forte |
 | Montant évité simulé | 35 % × montant impayé des factures relancées (20 % par mois) | Valeur métier ; **le 35 % est une hypothèse** à mesurer par test A/B |
+| Taux de ciblage, rappel, précision par groupe | Part des factures relancées ; part des impayés relancés ; part des relances qui visent un impayé (relance = 20 % les plus risquées de chaque mois) | Équité : un groupe est-il plus relancé, moins bien servi, ou relancé à tort ? |
+| Taux de faux positifs par groupe | Part des factures soldées dans les 60 jours suivant l'échéance (cible 0) qui ont quand même été relancées | Charge imposée à des clients qui auraient payé |
 | Latence | Temps de réponse de l'API | Intégration dans un traitement interactif ou en lot |
 
 ### Valeurs mesurées (données fictives, test : factures des périodes 2026-03 à 2026-07, 14 050 factures)
@@ -131,6 +133,11 @@ Statut : **Livré** = présent dans le dépôt et couvert par l'exécution ou le
   retenue est donc l'identité (voir TRD §6.4).
 - Campagne simulée sur 5 mois (hypothèse de 35 %) : ≈ 8,3 M FCFA d'impayés évités avec LightGBM, 6,9 M avec la règle,
   4,2 M au hasard.
+- Équité (détail dans le TRD §12) : les relances visent un vrai impayé aussi souvent quel que soit le type de client
+  (précision de 35,9 % à 36,9 %), mais le ciblage suit le taux d'impayé (2,7 % des factures d'entreprise relancées, 24,0 % des
+  factures de particulier) ; par région, le taux de ciblage va de 16,1 % à 28,2 %. Un modèle sans la région garde
+  la même performance (AUC 0,724) et resserre les écarts de ciblage entre régions (12,2 → 7,1 points), au prix d'un
+  écart de précision plus large (5,0 → 8,3 points).
 - Latence de l'API mesurée en local (client de test en processus, 2 vCPU) : 6,1 ms (médiane) pour une facture,
   24,5 ms pour un lot de 1 000 factures. Hors réseau : à remesurer en conditions de déploiement.
 
@@ -156,8 +163,8 @@ Les seuils sont des choix métier, révisables sans réentraînement (ils figure
 |---|---|---|
 | **J0 — Étude** | Simulateur, variables sans fuite, comparaison de modèles, SHAP, simulation de campagne, notebook, démo web | Livré |
 | **J1 — Service ML** | Pipeline en une commande, backtest avec embargo, calibration, artefact versionné, API FastAPI, 25 tests, Dockerfile, journal d'expériences, PSI en lot | **Livré** |
-| J2 — Exploitation | Endpoint qui calcule les variables depuis l'historique brut d'un compte ; réentraînement planifié avec règle de promotion ; rapport d'équité par région et type de client ; alertes de dérive | Prévu |
-| J3 — Industrialisation | Intégration continue (tests, lint, image Docker) ; MLflow local et registre de modèles ; traces et métriques de l'API | Prévu |
+| J2 — Exploitation | Rapport d'équité par région et type de client, avec comparaison sans la région : **livré** ; endpoint qui calcule les variables depuis l'historique brut d'un compte ; réentraînement planifié avec règle de promotion ; alertes de dérive : prévus | En cours |
+| J3 — Industrialisation | Intégration continue (lint, tests, reproductibilité du pipeline, image Docker) : **livrée** ; MLflow local et registre de modèles ; traces et métriques de l'API : prévus | En cours |
 | J4 — Décision | Protocole de test A/B des relances ; modèle d'uplift ; modèle de survie pour la prévision de trésorerie | Prévu |
 
 ## 10. Hypothèses et risques
@@ -167,5 +174,5 @@ Les seuils sont des choix métier, révisables sans réentraînement (ils figure
 | Données fictives | Les performances ne se transposent pas telles quelles à des données réelles | Mentionné partout ; le pipeline est conçu pour être rejoué sur d'autres données |
 | Efficacité des relances (35 %) supposée | La valeur métier simulée peut être fausse | Test A/B avec groupe témoin (J4) |
 | Boucle de rétroaction | Les clients relancés paient davantage : le modèle réentraîné apprend un risque plus faible | Garder un groupe témoin non ciblé ; tracer les relances comme variable de contexte |
-| Variable géographique (région) | Traitement différencié selon la zone | Le score ne déclenche que des relances ; audit par région prévu (J2) ; comparaison avec un modèle sans région |
+| Variable géographique (région) | Traitement différencié selon la zone | Le score ne déclenche que des relances ; audit par région et type de client à chaque exécution du pipeline, avec comparaison sans la région (TRD §12) ; le choix du critère d'équité reste une décision métier |
 | Dérive des comportements | Baisse silencieuse de la performance | PSI à chaque exécution ; seuils d'alerte ; backtest avant toute promotion |

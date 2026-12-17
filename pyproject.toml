@@ -9,3 +9,12 @@ testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q"
 filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning:lightgbm"]
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["notebooks"]  # notebook produit par src/construire_notebook.py
+
+[tool.ruff.lint]
+# Erreurs (pyflakes, pycodestyle), imports triés, syntaxe Python 3.11+, pièges courants (bugbear)
+select = ["E4", "E7", "E9", "F", "W", "I", "UP", "B"]
+ignore = ["B905"]  # zip() sans strict= : les séquences zippées sont construites à partir des mêmes lignes

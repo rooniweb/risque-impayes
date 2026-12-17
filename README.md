@@ -1,5 +1,7 @@
 # Risque d'impayés — scoring LightGBM servi par une API
 
+[![CI](https://github.com/rooniweb/risque-impayes/actions/workflows/ci.yml/badge.svg)](https://github.com/rooniweb/risque-impayes/actions/workflows/ci.yml)
+
 Prédire, dès l'émission d'une facture télécom, la probabilité qu'elle reste impayée 60 jours après l'échéance,
 pour concentrer les relances de recouvrement là où elles évitent le plus d'impayés.
 **Données entièrement fictives** et reproductibles (simulateur à graine fixe).
@@ -28,6 +30,27 @@ Test : 14 050 factures des périodes 2026-03 à 2026-07, jamais vues à l'appren
 - Validation temporelle glissante sur 5 trimestres, avec embargo de 60 jours sur l'étiquette : AUC 0,731 ± 0,007.
 - Calibration : ECE 0,010 sur le test ; Platt et isotonique n'améliorent pas la validation, l'identité est retenue.
 - Ces valeurs ne disent rien de la performance sur des données réelles.
+- La CI rejoue `python -m src.pipeline` et vérifie que le modèle, la calibration, ces résultats et l'audit d'équité
+  sont retrouvés à l'identique (seule la date d'entraînement, reprise dans la version de l'artefact, change).
+
+### Équité du ciblage (`resultats/equite.json`, détail dans [docs/TRD.md §12](docs/TRD.md#12-équité-éthique-et-risques))
+
+Campagne simulée sur le test : chaque mois, les 20 % de factures les plus risquées sont relancées.
+
+- **Type de client** : la précision est presque la même partout (35,9 % à 36,9 % des relances visent un vrai impayé)
+  et la probabilité moyenne colle au taux observé (8,1 % prédit pour 8,1 % observé chez les entreprises). Mais le
+  ciblage suit le taux d'impayé : 2,7 % des factures d'entreprise relancées contre 24,0 % pour les particuliers,
+  si bien qu'un impayé d'entreprise n'est repéré que dans 11,9 % des cas (49,7 % pour un particulier).
+- **Région** : taux de ciblage de 16,1 % (Dakar) à 28,2 % (Tambacounda), taux de faux positifs (clients qui auraient
+  payé mais sont relancés) de 12,0 % à 22,7 % ; ils suivent, dans l'ensemble, des taux d'impayé observés allant
+  de 14,0 % (Dakar) à 21,6 % (Touba).
+- **Sans la variable région** : AUC 0,724 au lieu de 0,725, rappel à 20 % de 45,1 % au lieu de 45,2 %. Les écarts
+  entre régions se resserrent (ciblage : 12,2 → 7,1 points ; faux positifs : 10,7 → 5,5 points) mais celui de la
+  précision s'élargit (5,0 → 8,3 points) et Touba est davantage sous-estimée (17,6 % prédit au lieu de 18,8 %, pour
+  21,6 % observé). Le modèle servi garde la région : arbitrer entre ces critères est une décision métier, pas un
+  réglage technique.
+- Le simulateur fait dépendre le risque de la région par construction : ces chiffres montrent la méthode d'audit,
+  pas une conclusion sur des clients réels.
 
 ## Ce qui est livré
 
@@ -35,11 +58,14 @@ Test : 14 050 factures des périodes 2026-03 à 2026-07, jamais vues à l'appren
 |---|---|---|
 | J0 — Étude | Simulateur, variables sans fuite, comparaison de modèles, SHAP, simulation de campagne, notebook, démo web | Livré |
 | J1 — Service ML | Pipeline en une commande, backtest avec embargo, calibration, artefact versionné, API FastAPI, 25 tests, Dockerfile, journal d'expériences, PSI | Livré |
-| J2 à J4 | Variables calculées par l'API depuis l'historique brut, réentraînement planifié, audit d'équité, CI, MLflow, test A/B et uplift | Prévu — voir [docs/PRD.md §9](docs/PRD.md#9-feuille-de-route) |
+| J3 (en partie) — Intégration continue | GitHub Actions : lint ruff et tests, pipeline rejoué et comparé aux fichiers versionnés, image Docker construite et testée (démarrage, `/sante`, `/score`, refus d'une entrée invalide, utilisateur non root) | Livré |
+| J2 (en partie) — Audit d'équité | Étape `equite` du pipeline : taux de ciblage, rappel, précision, faux positifs, calibration et AUC par région et par type de client ; comparaison avec un modèle entraîné sans la région ; rapport `resultats/equite.json` rejoué par la CI ; 3 tests (28 au total) | Livré |
+| J2 à J4 | Variables calculées par l'API depuis l'historique brut, réentraînement planifié, alertes de dérive, MLflow et traces de l'API, test A/B et uplift | Prévu — voir [docs/PRD.md §9](docs/PRD.md#9-feuille-de-route) |
 
 ## Structure
 ```
 risque-impayes/
+├── .github/workflows/ci.yml      # lint, tests, reproductibilité du pipeline, image Docker
 ├── docs/PRD.md, docs/TRD.md      # exigences produit et conception technique
 ├── src/
 │   ├── pipeline.py               # orchestration en ligne de commande
@@ -50,13 +76,14 @@ risque-impayes/
 │   ├── calibration.py            # Platt / isotonique / identité, ECE
 │   ├── artefact.py               # artefact de service et ModeleScoring (score, niveau, SHAP)
 │   ├── monitoring.py             # dérive (PSI)
+│   ├── equite.py                 # audit d'équité du ciblage (région, type de client, modèle sans région)
 │   ├── suivi_experiences.py      # journal JSONL des exécutions
 │   ├── api/                      # FastAPI + schémas Pydantic
 │   ├── figures.py, construire_notebook.py
 ├── tests/                        # pytest
 ├── artefacts/                    # modèle servi, calibrateur, métadonnées (produits par le pipeline)
 ├── data/                         # comptes, factures, table de modélisation, vérité cachée (fictifs)
-├── resultats/                    # resultats.json, figures, experiences.jsonl, rapport_pipeline.json
+├── resultats/                    # resultats.json, equite.json, figures, experiences.jsonl, rapport_pipeline.json
 ├── notebooks/                    # l'étude pas à pas, exécutée
 ├── demo/                         # page web autonome (modèle évalué dans le navigateur)
 └── Dockerfile
@@ -73,10 +100,12 @@ Pipeline complet (réutilise `data/` s'il existe ; ≈ 25 s) :
 .venv/bin/python -m src.pipeline
 .venv/bin/python -m src.pipeline --regenerer-donnees --avec-notebook   # tout, depuis zéro
 .venv/bin/python -m src.pipeline --etapes backtest                      # une seule étape
+.venv/bin/python -m src.pipeline --etapes equite                        # audit d'équité (réentraîne le modèle servi)
 ```
-Tests :
+Tests et lint (les mêmes commandes que la CI) :
 ```bash
 .venv/bin/python -m pytest
+.venv/bin/ruff check .
 ```
 
 ## API de scoring
@@ -98,7 +127,7 @@ curl -s -X POST localhost:8000/score -H "content-type: application/json" -d '{
   "mois_emission": 6, "montant": 12500, "retard_derniere_facture": 25, "derniere_facture_payee": false,
   "nb_impayes_en_cours": 1, "montant_impaye_en_cours": 11800}'
 ```
-Docker (construction non vérifiée dans l'environnement de développement, voir [docs/TRD.md §9](docs/TRD.md#9-déploiement)) :
+Docker (image construite et testée par la CI, jamais publiée dans un registre ; voir [docs/TRD.md §9](docs/TRD.md#9-déploiement)) :
 ```bash
 docker build -t risque-impayes-api . && docker run -p 8000:8000 risque-impayes-api
 ```

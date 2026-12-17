@@ -8,7 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import subprocess
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 
@@ -33,7 +33,7 @@ def commit_git(racine: Path) -> str | None:
 
 
 def journaliser(chemin: Path, entree: dict) -> dict:
-    entree = {"horodatage": datetime.now(timezone.utc).isoformat(timespec="seconds"), **entree}
+    entree = {"horodatage": datetime.now(UTC).isoformat(timespec="seconds"), **entree}
     chemin.parent.mkdir(parents=True, exist_ok=True)
     with open(chemin, "a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(entree, ensure_ascii=False) + "\n")
@@ -43,4 +43,4 @@ def journaliser(chemin: Path, entree: dict) -> dict:
 def lire(chemin: Path) -> list[dict]:
     if not chemin.exists():
         return []
-    return [json.loads(l) for l in chemin.read_text(encoding="utf-8").splitlines() if l.strip()]
+    return [json.loads(ligne) for ligne in chemin.read_text(encoding="utf-8").splitlines() if ligne.strip()]

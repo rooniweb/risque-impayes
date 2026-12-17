@@ -7,7 +7,8 @@
 
 Étapes : donnees → features → entrainement (comparaison des modèles, exports de l'étude et de la démo)
 → backtest (validation temporelle glissante) → service (calibration, artefact, référence de dérive, rapport)
-→ figures. Chaque exécution ajoute une ligne à resultats/experiences.jsonl.
+→ equite (audit du ciblage par région et type de client, resultats/equite.json) → figures.
+Chaque exécution ajoute une ligne à resultats/experiences.jsonl.
 """
 from __future__ import annotations
 
@@ -29,7 +30,7 @@ DATA = RACINE / "data"
 RESULTATS = RACINE / "resultats"
 ARTEFACTS = RACINE / "artefacts"
 JOURNAL = RESULTATS / "experiences.jsonl"
-ETAPES = ["donnees", "features", "entrainement", "backtest", "service", "figures"]
+ETAPES = ["donnees", "features", "entrainement", "backtest", "service", "equite", "figures"]
 VARIABLES_DERIVE = ["retard_moyen_6m", "retard_derniere_facture", "anciennete_mois", "montant",
                     "nb_impayes_en_cours", "part_a_temps_12m"]
 
@@ -86,7 +87,7 @@ def executer(etapes: list[str], regenerer: bool, avec_notebook: bool) -> dict:
         preparer_dataset.main()
     trace["empreinte_donnees"] = suivi_experiences.empreinte_fichier(DATA / "dataset_modelisation.csv")
 
-    besoin_modele = any(e in etapes for e in ("entrainement", "service"))
+    besoin_modele = any(e in etapes for e in ("entrainement", "service", "equite"))
     if besoin_modele:
         from src import entrainer
         print("== Entraînement et comparaison des modèles ==")
@@ -124,6 +125,19 @@ def executer(etapes: list[str], regenerer: bool, avec_notebook: bool) -> dict:
         print(f"Calibration retenue : {meta['calibration']['methode']} ; artefact {meta['version']} -> artefacts/")
         print(pd.DataFrame(derive).to_string(index=False))
 
+    if "equite" in etapes:
+        from src import equite
+        print("\n== Audit d'équité du ciblage (région, type de client ; modèle servi et modèle sans région) ==")
+        _, p_test = artefact.ModeleScoring.charger(ARTEFACTS).probabilites(r["jeux"]["test"])
+        params = {k: r["lightgbm"].params[k] for k in ("num_leaves", "min_child_samples")}
+        audit = equite.auditer(r["jeux"], p_test, params)
+        (RESULTATS / "equite.json").write_text(json.dumps(audit, ensure_ascii=False, indent=1), encoding="utf-8")
+        trace["equite"] = {"ecarts": audit["ecarts"], "ecarts_sans_region": audit["sans_region"]["ecarts_region"],
+                           "metriques_test": audit["sans_region"]["metriques_test"]}
+        for lignes in audit["par_groupe"].values():
+            print(pd.DataFrame(lignes).to_string(index=False))
+        print(pd.DataFrame(audit["sans_region"]["metriques_test"]).T.to_string())
+
     if "figures" in etapes:
         from src import figures
         figures.main()
@@ -146,6 +160,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--avec-notebook", action="store_true", help="réexécute aussi le notebook d'analyse")
     a = ap.parse_args(argv)
     etapes = list(a.etapes)
+    if "equite" in etapes and "service" not in etapes:  # l'audit porte sur le modèle servi (artefact calibré)
+        etapes.insert(etapes.index("equite"), "service")
     if "service" in etapes and "entrainement" not in etapes:
         etapes.insert(etapes.index("service"), "entrainement")
     executer(etapes, a.regenerer_donnees, a.avec_notebook)

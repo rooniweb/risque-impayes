@@ -16,8 +16,15 @@ import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import (average_precision_score, brier_score_loss, confusion_matrix, f1_score,
-                             precision_recall_curve, roc_auc_score, roc_curve)
+from sklearn.metrics import (
+    average_precision_score,
+    brier_score_loss,
+    confusion_matrix,
+    f1_score,
+    precision_recall_curve,
+    roc_auc_score,
+    roc_curve,
+)
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
@@ -92,9 +99,13 @@ def entrainer_logistique(app: pd.DataFrame):
 GRILLE_LGBM = [dict(num_leaves=f, min_child_samples=m) for f in (7, 15, 31) for m in (50, 200, 500)]
 
 
-def entrainer_lightgbm(app: pd.DataFrame, val: pd.DataFrame, parametres: dict | None = None) -> lgb.Booster:
-    jeu_app = lgb.Dataset(app[VARIABLES], app[CIBLE].to_numpy(dtype=float), categorical_feature=CATEGORIELLES)
-    jeu_val = lgb.Dataset(val[VARIABLES], val[CIBLE].to_numpy(dtype=float), reference=jeu_app)
+def entrainer_lightgbm(app: pd.DataFrame, val: pd.DataFrame, parametres: dict | None = None,
+                       variables: list[str] | None = None) -> lgb.Booster:
+    """LightGBM avec arrêt anticipé sur la validation ; `variables` permet d'en retirer (audit d'équité)."""
+    variables = variables or VARIABLES
+    categorielles = [c for c in CATEGORIELLES if c in variables]
+    jeu_app = lgb.Dataset(app[variables], app[CIBLE].to_numpy(dtype=float), categorical_feature=categorielles)
+    jeu_val = lgb.Dataset(val[variables], val[CIBLE].to_numpy(dtype=float), reference=jeu_app)
     return lgb.train({**PARAMETRES_LGBM, **(parametres or {}), "metric": "auc"}, jeu_app, num_boost_round=3000,
                      valid_sets=[jeu_val], callbacks=[lgb.early_stopping(100, verbose=False)])
 
