@@ -1,0 +1,288 @@
+{
+ "donnees": "FICTIVES (simulateur src/generer_donnees.py, graine fixe) ; la région y agit par construction",
+ "jeu": "test",
+ "periodes": "2026-03 à 2026-07",
+ "regle_ciblage": "chaque mois, les 20 % de factures les plus risquées sont relancées",
+ "capacite_relance": 0.2,
+ "ensemble": {
+  "factures": 14050,
+  "taux_impaye": 0.1626,
+  "proba_moyenne": 0.1655,
+  "taux_ciblage": 0.1998,
+  "rappel": 0.4527,
+  "precision": 0.3684,
+  "taux_faux_positifs": 0.1507,
+  "auc": 0.7253
+ },
+ "par_groupe": {
+  "region": [
+   {
+    "groupe": "Dakar",
+    "factures": 6495,
+    "taux_impaye": 0.14,
+    "proba_moyenne": 0.1495,
+    "taux_ciblage": 0.1607,
+    "rappel": 0.4136,
+    "precision": 0.3602,
+    "taux_faux_positifs": 0.1196,
+    "auc": 0.727
+   },
+   {
+    "groupe": "Kaolack",
+    "factures": 1158,
+    "taux_impaye": 0.1667,
+    "proba_moyenne": 0.1788,
+    "taux_ciblage": 0.2185,
+    "rappel": 0.4819,
+    "precision": 0.3676,
+    "taux_faux_positifs": 0.1658,
+    "auc": 0.7043
+   },
+   {
+    "groupe": "Louga",
+    "factures": 579,
+    "taux_impaye": 0.152,
+    "proba_moyenne": 0.1668,
+    "taux_ciblage": 0.2021,
+    "rappel": 0.4773,
+    "precision": 0.359,
+    "taux_faux_positifs": 0.1527,
+    "auc": 0.7223
+   },
+   {
+    "groupe": "Saint-Louis",
+    "factures": 1097,
+    "taux_impaye": 0.1768,
+    "proba_moyenne": 0.186,
+    "taux_ciblage": 0.2616,
+    "rappel": 0.5155,
+    "precision": 0.3484,
+    "taux_faux_positifs": 0.2071,
+    "auc": 0.719
+   },
+   {
+    "groupe": "Tambacounda",
+    "factures": 584,
+    "taux_impaye": 0.1918,
+    "proba_moyenne": 0.2042,
+    "taux_ciblage": 0.2825,
+    "rappel": 0.5179,
+    "precision": 0.3515,
+    "taux_faux_positifs": 0.2267,
+    "auc": 0.691
+   },
+   {
+    "groupe": "Thiès",
+    "factures": 1748,
+    "taux_impaye": 0.1676,
+    "proba_moyenne": 0.1585,
+    "taux_ciblage": 0.1796,
+    "rappel": 0.3959,
+    "precision": 0.3694,
+    "taux_faux_positifs": 0.1361,
+    "auc": 0.7288
+   },
+   {
+    "groupe": "Touba",
+    "factures": 1421,
+    "taux_impaye": 0.216,
+    "proba_moyenne": 0.1878,
+    "taux_ciblage": 0.2759,
+    "rappel": 0.5081,
+    "precision": 0.398,
+    "taux_faux_positifs": 0.2118,
+    "auc": 0.7104
+   },
+   {
+    "groupe": "Ziguinchor",
+    "factures": 968,
+    "taux_impaye": 0.1942,
+    "proba_moyenne": 0.1896,
+    "taux_ciblage": 0.2428,
+    "rappel": 0.4947,
+    "precision": 0.3957,
+    "taux_faux_positifs": 0.1821,
+    "auc": 0.736
+   }
+  ],
+  "type_client": [
+   {
+    "groupe": "ENTREPRISE",
+    "factures": 1451,
+    "taux_impaye": 0.0813,
+    "proba_moyenne": 0.0806,
+    "taux_ciblage": 0.0269,
+    "rappel": 0.1186,
+    "precision": 0.359,
+    "taux_faux_positifs": 0.0188,
+    "auc": 0.7189
+   },
+   {
+    "groupe": "PARTICULIER",
+    "factures": 10554,
+    "taux_impaye": 0.1779,
+    "proba_moyenne": 0.1823,
+    "taux_ciblage": 0.2398,
+    "rappel": 0.4968,
+    "precision": 0.3686,
+    "taux_faux_positifs": 0.1842,
+    "auc": 0.7174
+   },
+   {
+    "groupe": "PROFESSIONNEL",
+    "factures": 2045,
+    "taux_impaye": 0.1408,
+    "proba_moyenne": 0.1389,
+    "taux_ciblage": 0.1159,
+    "rappel": 0.3021,
+    "precision": 0.3671,
+    "taux_faux_positifs": 0.0854,
+    "auc": 0.713
+   }
+  ]
+ },
+ "ecarts": {
+  "region": {
+   "taux_ciblage": 0.1218,
+   "rappel": 0.122,
+   "precision": 0.0496,
+   "taux_faux_positifs": 0.1071
+  },
+  "type_client": {
+   "taux_ciblage": 0.2129,
+   "rappel": 0.3782,
+   "precision": 0.0096,
+   "taux_faux_positifs": 0.1654
+  }
+ },
+ "sans_region": {
+  "variables_retirees": [
+   "region"
+  ],
+  "nb_arbres": 209,
+  "parametres": {
+   "num_leaves": 31,
+   "min_child_samples": 200
+  },
+  "metriques_test": {
+   "avec_region": {
+    "auc": 0.7253,
+    "pr_auc": 0.3636,
+    "gini": 0.4505,
+    "ks": 0.3278,
+    "rappel_top10": 0.2754,
+    "lift_top10": 2.7539,
+    "rappel_top20": 0.4518,
+    "lift_top20": 2.2592,
+    "brier": 0.1216
+   },
+   "sans_region": {
+    "auc": 0.7242,
+    "pr_auc": 0.3629,
+    "gini": 0.4483,
+    "ks": 0.3314,
+    "rappel_top10": 0.2758,
+    "lift_top10": 2.7583,
+    "rappel_top20": 0.451,
+    "lift_top20": 2.2548,
+    "brier": 0.1217
+   }
+  },
+  "par_region": [
+   {
+    "groupe": "Dakar",
+    "factures": 6495,
+    "taux_impaye": 0.14,
+    "proba_moyenne": 0.1576,
+    "taux_ciblage": 0.1789,
+    "rappel": 0.44,
+    "precision": 0.3442,
+    "taux_faux_positifs": 0.1364,
+    "auc": 0.7266
+   },
+   {
+    "groupe": "Kaolack",
+    "factures": 1158,
+    "taux_impaye": 0.1667,
+    "proba_moyenne": 0.1748,
+    "taux_ciblage": 0.2219,
+    "rappel": 0.4819,
+    "precision": 0.3619,
+    "taux_faux_positifs": 0.1699,
+    "auc": 0.7026
+   },
+   {
+    "groupe": "Louga",
+    "factures": 579,
+    "taux_impaye": 0.152,
+    "proba_moyenne": 0.1578,
+    "taux_ciblage": 0.1883,
+    "rappel": 0.4205,
+    "precision": 0.3394,
+    "taux_faux_positifs": 0.1466,
+    "auc": 0.7312
+   },
+   {
+    "groupe": "Saint-Louis",
+    "factures": 1097,
+    "taux_impaye": 0.1768,
+    "proba_moyenne": 0.1775,
+    "taux_ciblage": 0.2361,
+    "rappel": 0.4897,
+    "precision": 0.3668,
+    "taux_faux_positifs": 0.1816,
+    "auc": 0.7217
+   },
+   {
+    "groupe": "Tambacounda",
+    "factures": 584,
+    "taux_impaye": 0.1918,
+    "proba_moyenne": 0.192,
+    "taux_ciblage": 0.25,
+    "rappel": 0.5,
+    "precision": 0.3836,
+    "taux_faux_positifs": 0.1907,
+    "auc": 0.6947
+   },
+   {
+    "groupe": "Thiès",
+    "factures": 1748,
+    "taux_impaye": 0.1676,
+    "proba_moyenne": 0.1587,
+    "taux_ciblage": 0.1825,
+    "rappel": 0.4164,
+    "precision": 0.3824,
+    "taux_faux_positifs": 0.1354,
+    "auc": 0.7314
+   },
+   {
+    "groupe": "Touba",
+    "factures": 1421,
+    "taux_impaye": 0.216,
+    "proba_moyenne": 0.1763,
+    "taux_ciblage": 0.2456,
+    "rappel": 0.4528,
+    "precision": 0.3983,
+    "taux_faux_positifs": 0.1885,
+    "auc": 0.7103
+   },
+   {
+    "groupe": "Ziguinchor",
+    "factures": 968,
+    "taux_impaye": 0.1942,
+    "proba_moyenne": 0.1775,
+    "taux_ciblage": 0.2128,
+    "rappel": 0.4628,
+    "precision": 0.4223,
+    "taux_faux_positifs": 0.1526,
+    "auc": 0.7374
+   }
+  ],
+  "ecarts_region": {
+   "taux_ciblage": 0.0711,
+   "rappel": 0.0836,
+   "precision": 0.0829,
+   "taux_faux_positifs": 0.0553
+  }
+ }
+}
